@@ -1,0 +1,276 @@
+import { useState, useEffect, useRef } from "react";
+
+const sections = [
+  { id: "india", label: "India Policy", emoji: "🇮🇳", mins: 9 },
+  { id: "china", label: "China Playbook", emoji: "⚡", mins: 9 },
+  { id: "global", label: "Global Scramble", emoji: "🌍", mins: 7 },
+  { id: "platform", label: "Platform Thinking", emoji: "♟️", mins: 8 },
+  { id: "frameworks", label: "Frameworks", emoji: "🧠", mins: 7 },
+  { id: "honest", label: "Honest Take", emoji: "🎯", mins: 5 },
+];
+
+const Callout = ({ title, children, type = "insight" }) => {
+  const styles = {
+    insight: { bg: "rgba(52,211,153,0.1)", border: "#34D399", label: "💡 key insight" },
+    warning: { bg: "rgba(251,191,36,0.1)", border: "#FCD34D", label: "⚠️ watch out" },
+    blinkit: { bg: "rgba(99,102,241,0.12)", border: "#818CF8", label: "🛵 blinkit angle" },
+    question: { bg: "rgba(239,68,68,0.1)", border: "#F87171", label: "❓ the real question" },
+  };
+  const s = styles[type];
+  return (
+    <div style={{ background: s.bg, borderLeft: `3px solid ${s.border}`, borderRadius: "0 10px 10px 0", padding: "14px 16px", margin: "20px 0" }}>
+      <div style={{ fontFamily: "monospace", fontSize: "10px", letterSpacing: "0.15em", textTransform: "uppercase", color: s.border, marginBottom: 8, fontWeight: 600 }}>{s.label}</div>
+      {title && <div style={{ fontWeight: 700, fontSize: "15px", color: "#F5F0E8", marginBottom: 6 }}>{title}</div>}
+      <div style={{ fontSize: "14px", lineHeight: 1.65, color: "#C9C3B8" }}>{children}</div>
+    </div>
+  );
+};
+
+const Section = ({ id, eyebrow, title, children }) => (
+  <section id={id} style={{ paddingTop: 60, paddingBottom: 20 }}>
+    <div style={{ fontFamily: "monospace", fontSize: "11px", letterSpacing: "0.2em", textTransform: "uppercase", color: "#6EE7B7", marginBottom: 10, fontWeight: 600 }}>{eyebrow}</div>
+    <h2 style={{ fontFamily: "'Georgia', serif", fontSize: "clamp(22px, 6vw, 30px)", fontWeight: 700, color: "#F5F0E8", lineHeight: 1.2, margin: "0 0 22px", letterSpacing: "-0.02em" }}>{title}</h2>
+    <div style={{ fontSize: "16px", lineHeight: 1.75, color: "#C9C3B8" }}>{children}</div>
+  </section>
+);
+
+const P = ({ children }) => <p style={{ margin: "0 0 16px" }}>{children}</p>;
+const B = ({ children }) => <strong style={{ color: "#F5F0E8", fontWeight: 700 }}>{children}</strong>;
+
+export default function FlightRead() {
+  const [progress, setProgress] = useState(0);
+  const [activeSection, setActiveSection] = useState("india");
+  const [flightMins, setFlightMins] = useState(90);
+  const navRef = useRef(null);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const el = document.documentElement;
+      const scrolled = el.scrollTop;
+      const total = el.scrollHeight - el.clientHeight;
+      const pct = Math.min(100, (scrolled / total) * 100);
+      setProgress(pct);
+      setFlightMins(Math.max(0, Math.round(90 - (pct / 100) * 45)));
+
+      for (let i = sections.length - 1; i >= 0; i--) {
+        const el = document.getElementById(sections[i].id);
+        if (el && el.getBoundingClientRect().top < 120) {
+          setActiveSection(sections[i].id);
+          break;
+        }
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const scrollTo = (id) => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    // scroll nav pill into view
+    const pill = document.getElementById("pill-" + id);
+    if (pill && navRef.current) pill.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+  };
+
+  return (
+    <div style={{ background: "#0D1117", minHeight: "100vh", fontFamily: "'Georgia', serif" }}>
+
+      {/* Progress bar */}
+      <div style={{ position: "fixed", top: 0, left: 0, right: 0, height: 3, background: "#1C2128", zIndex: 100 }}>
+        <div style={{ height: "100%", width: `${progress}%`, background: "linear-gradient(90deg, #34D399, #6EE7B7)", transition: "width 0.1s" }} />
+      </div>
+
+      {/* Sticky header */}
+      <div style={{ position: "sticky", top: 3, zIndex: 99, background: "rgba(13,17,23,0.97)", backdropFilter: "blur(12px)", borderBottom: "1px solid #1C2128", padding: "10px 0 0" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 16px 10px" }}>
+          <div style={{ fontFamily: "monospace", fontSize: "10px", color: "#6EE7B7", letterSpacing: "0.15em", textTransform: "uppercase" }}>✈ flight read</div>
+          <div style={{ fontFamily: "monospace", fontSize: "10px", color: "#4B5563", letterSpacing: "0.1em" }}>
+            {flightMins > 0 ? `~${flightMins} min of content left` : "you're done ✓"}
+          </div>
+        </div>
+        <div ref={navRef} style={{ display: "flex", gap: 8, overflowX: "auto", padding: "0 16px 10px", scrollbarWidth: "none", msOverflowStyle: "none" }}>
+          {sections.map(s => (
+            <button
+              key={s.id}
+              id={"pill-" + s.id}
+              onClick={() => scrollTo(s.id)}
+              style={{
+                flexShrink: 0, border: "none", cursor: "pointer", borderRadius: 20,
+                padding: "5px 12px", fontSize: "12px", fontFamily: "monospace",
+                fontWeight: 600, letterSpacing: "0.03em", transition: "all 0.15s",
+                background: activeSection === s.id ? "#34D399" : "#1C2128",
+                color: activeSection === s.id ? "#0D1117" : "#6B7280",
+              }}
+            >
+              {s.emoji} {s.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Hero */}
+      <div style={{ padding: "48px 20px 20px", maxWidth: 680, margin: "0 auto" }}>
+        <div style={{ fontFamily: "monospace", fontSize: "11px", letterSpacing: "0.2em", color: "#4B5563", textTransform: "uppercase", marginBottom: 16 }}>EV ecosystem · policy · business</div>
+        <h1 style={{ fontFamily: "'Georgia', serif", fontSize: "clamp(28px, 8vw, 42px)", fontWeight: 700, color: "#F5F0E8", lineHeight: 1.15, margin: "0 0 16px", letterSpacing: "-0.025em" }}>
+          The business of batteries: what actually shapes this market
+        </h1>
+        <p style={{ fontSize: "17px", color: "#6B7280", lineHeight: 1.65, margin: "0 0 32px" }}>
+          Six sections. India's policy gap, China's industrial masterclass, the global scramble for minerals, platform thinking in EVs, three frameworks worth owning, and the honest take on where value will actually be captured.
+        </p>
+        <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+          {sections.map(s => (
+            <div key={s.id} style={{ fontFamily: "monospace", fontSize: "11px", color: "#4B5563" }}>{s.emoji} {s.mins} min</div>
+          ))}
+        </div>
+        <div style={{ borderTop: "1px solid #1C2128", marginTop: 28 }} />
+      </div>
+
+      {/* Content */}
+      <div style={{ maxWidth: 680, margin: "0 auto", padding: "0 20px 80px" }}>
+
+        {/* ── SECTION 1: INDIA POLICY ── */}
+        <Section id="india" eyebrow="India Policy" title="₹18,000 crore spent. 1.4 GWh produced. Here's what actually happened.">
+          <P>India's EV policy story is a study in the gap between what governments announce and what markets do. To understand it, you need to know the two tools the government uses — and why each one fails in a different way.</P>
+
+          <P><B>FAME: demand-pull policy.</B> The Faster Adoption and Manufacturing of Electric Vehicles scheme (FAME I in 2015, FAME II in 2019 with ₹10,000 crore) gave purchase subsidies to buyers of EVs. Buy an electric 2-wheeler? ₹15,000 off. Buy an electric bus? ₹40 lakh off. The logic: create demand, and supply (manufacturers, charging infra) will follow. The problem: <B>you can't pull demand for something people don't trust yet.</B> In phase II, 60% of the budget sat unspent for years. States couldn't place bus orders because charging infra wasn't ready. Charging infra wasn't ready because bus orders hadn't confirmed demand. Classic chicken-and-egg, and the subsidy was aimed at the wrong side of it.</P>
+
+          <P><B>PLI for ACC batteries: supply-push policy.</B> The Production Linked Incentive scheme for Advanced Chemistry Cells promised ₹18,100 crore to any company that set up cell manufacturing in India — but only paid out *after* you'd manufactured and sold the batteries. The target: 50 GWh of domestic cell production by 2025. The reality: roughly 1.4 GWh commissioned, almost entirely by Ola Electric, by late 2025. About 2.8% of target.</P>
+
+          <Callout type="warning" title="Why PLI underdelivered">
+            PLI assumes the constraint is capital. It isn't. The real constraints are: you need Chinese equipment (import-dependent), Chinese technical expertise (visa-limited), Chinese cells as feedstock while you scale (import-dependent), and a customer base confident enough in EVs to give you off-take commitments. PLI solves none of these. You can't incentive-scheme your way around a supply chain that hasn't been built yet.
+          </Callout>
+
+          <P><B>State vs. centre tension</B> adds another layer. Electricity is a concurrent subject — both centre and states regulate it — so EV charging policy is a mess. Delhi has aggressive EV targets. Maharashtra and Gujarat have strong policy, backed by real industrial ecosystems. UP and Bihar barely have policy at all. When a national fleet operator (like Blinkit) runs across states, you're navigating 5–6 different subsidy regimes, charging tariff structures, and registration rules simultaneously. There is no single "Indian EV market." There are 28 overlapping ones.</P>
+
+          <P><B>NEMMP and targets as theatre.</B> India's National Electric Mobility Mission Plan originally targeted 6–7 million EVs by 2020. Actual EV sales in 2020: about 156,000. These top-down targets get revised, quietly, every few years. The function of the target isn't to be accurate — it's to send a signal to industry. Read the targets as a policy intention thermometer, not a forecast.</P>
+
+          <Callout type="insight" title="The thing worth understanding">
+            India's EV policy is not failing — it's doing what policy at this stage does: reducing early adopter risk, creating floor demand, and signalling to capital. The mistake is reading it as a plan that will deliver outcomes on schedule. It won't. The question for a fleet operator isn't "will the policy succeed?" It's "what specific risk does this policy reduce for my specific investment, and can I move before the window closes?"
+          </Callout>
+
+          <P><B>The subsidy you should actually know about.</B> FAME III is in discussion (at the time of writing), likely to shift from purchase subsidies toward charging infrastructure and battery manufacturing ecosystem support. For a fleet operator, the more immediately useful lever is state-level subsidy for commercial EV fleets and road tax exemptions — several states including Maharashtra, Delhi, and Rajasthan have these. Less glamorous than FAME headlines, more bankable in an Excel model.</P>
+        </Section>
+
+        {/* ── SECTION 2: CHINA ── */}
+        <Section id="china" eyebrow="China Playbook" title="From zero to 75% of the global battery market in 15 years. Here's the actual playbook.">
+          <P>In 2009, China produced essentially no lithium-ion batteries for EVs. By 2024, it controlled roughly 75% of global battery manufacturing, ~74% of lithium refining, ~80% of cobalt refining, and ~98% of the world's LFP cathode material production. No country has ever moved this fast to dominate a strategic technology. Understanding how they did it is the single most important business policy lesson of the 21st century so far.</P>
+
+          <P><B>Step 1: Pick winners early and protect them.</B> The government didn't wait for a market to emerge. It identified battery technology as strategic in 2009 (China's "863 Program" had been funding it since the 1980s) and decided it would dominate the sector the way South Korea dominated semiconductors in the 1980s. CATL — now the world's largest battery maker — was essentially incubated by the Chinese government through R&D grants, subsidies, and above all, <B>guaranteed domestic demand</B> through EV mandates and purchase incentives that required Chinese-made batteries to qualify.</P>
+
+          <P><B>Step 2: Run demand-side and supply-side subsidies simultaneously.</B> This is the critical insight India's PLI misses. China didn't just subsidise factories — it subsidised buyers at the same time. From 2010–2022, China spent an estimated $57 billion in EV purchase subsidies. That created the domestic demand that justified the factory investment that justified the cell production volume that drove the cost learning curve that made Chinese batteries the cheapest in the world. Demand + supply, simultaneously, for a decade. It's expensive. It worked.</P>
+
+          <Callout type="insight" title="The learning curve is the weapon">
+            Battery manufacturing is a "learning curve" industry. Every time cumulative production doubles, costs fall by roughly 18–20% (this is Wright's Law, the same pattern that governs solar panels and semiconductors). China understood that whoever accumulated production volume fastest would permanently own the cost advantage. Once you're 5 years ahead on the learning curve, you're nearly impossible to displace — your costs are structurally lower than a new entrant's, forever, until a new chemistry resets the game.
+          </Callout>
+
+          <P><B>Step 3: Control the inputs, not just the output.</B> While building factories, China was simultaneously acquiring stakes in lithium mines in Chile and Argentina, cobalt mines in the DRC (Democratic Republic of Congo), and nickel assets in Indonesia. CATL alone has investments across the entire mineral supply chain. This wasn't accidental — it was policy-directed. The State Grid, state-owned banks, and sovereign funds all participated. The result: China doesn't just make the cheapest batteries. It controls the raw materials, the refining, the equipment (most lithium battery production equipment is made in China), and the manufacturing. Vertical integration at a national scale.</P>
+
+          <P><B>CATL as a case study in policy-enabled champions.</B> Contemporary Amperex Technology Co. Ltd. was founded in 2011 by Zeng Yuqun, a former ATL (Apple's battery supplier) executive. The company's early survival depended on government EV mandates that required new-energy vehicles to use domestically-produced batteries. This temporarily locked out Korean competitors (LG, Samsung, SK) — who had better technology at the time — giving CATL years to catch up. By the time the foreign lock-out lifted in 2019, CATL had scaled past its Korean competitors on cost and was winning on technology too. The protection window was temporary. The competitive advantage it created was permanent.</P>
+
+          <Callout type="warning" title="What India can't replicate — and should stop trying">
+            China's success required: a one-party government willing to run losses for a decade, state banks that lend at below-market rates, a domestic market of 1.4 billion people adopting simultaneously, and starting in 2009 when no one else was seriously competing. None of those conditions hold in India in 2025. India's policy should be asking "where can we insert ourselves into the global chain as a reliable, cost-competitive, scaled partner?" — not "how do we replicate China from scratch." The former is actually achievable.
+          </Callout>
+
+          <P><B>The mining control piece, specifically.</B> One thing China did that's under-discussed: it bought mining assets when they were cheap and unfashionable. Cobalt in the DRC in 2008–2015. Lithium in South America from 2015. These looked like strategic overreach at the time. By 2022, they looked like genius. India has a genuine opportunity in one area: <B>India has the world's 5th or 6th largest lithium reserves</B>, discovered in 2023 in Jammu & Kashmir (5.9 million tonnes). These are early-stage, undeveloped, contested — but if developed, they're a real lever. Watch whether India's policy actually develops these or lets them sit as a talking point.</P>
+        </Section>
+
+        {/* ── SECTION 3: GLOBAL SCRAMBLE ── */}
+        <Section id="global" eyebrow="Global Scramble" title="The IRA changed everything. Here's what the new world order actually looks like.">
+          <P>The US Inflation Reduction Act, signed in August 2022, is the most important industrial policy document since the Marshall Plan. That sounds like hyperbole. It isn't. Understanding what it did — and what it didn't do — tells you everything about where global battery supply chains are heading, and where India fits.</P>
+
+          <P><B>What the IRA actually is.</B> At its core, the IRA is $369 billion in climate-related spending over 10 years — but most of it isn't a government expenditure. It's a <B>tax credit structure</B>. You buy an EV? $7,500 tax credit. But — and this is the crucial part — only if the battery was manufactured in North America and the critical minerals came from the US or a free-trade partner. This is protectionism dressed as climate policy, and it's brilliant. It immediately redirected $50+ billion in battery factory announcements from Asia to the US, Georgia, Michigan, and Tennessee.</P>
+
+          <Callout type="insight" title="The domestic content rules are the whole game">
+            The "foreign entity of concern" provision specifically excludes Chinese battery companies from the $7,500 credit — even if a Chinese company builds a factory in the US. This forced every car company that sells in America to find non-Chinese battery supply, or lose the subsidy. LG, Samsung, SK On, and Panasonic all announced US gigafactories within months. This is what good industrial policy looks like: it shifts incentives without telling anyone what to build.
+          </Callout>
+
+          <P><B>Europe's response: CRMA.</B> The EU's Critical Raw Materials Act (2024) targets 10% domestic extraction, 40% domestic processing, and 15% domestic recycling of strategic minerals by 2030. It also sets a maximum of 65% supply of any strategic mineral from a single country — a direct China-cap. Simultaneously, the EU Battery Regulation (2023) mandates carbon footprint labelling for batteries by 2024 and recycled content requirements from 2027. Europe is essentially building a regulatory moat around its own supply chain.</P>
+
+          <P><B>"Friend-shoring" and where India sits.</B> The US and EU are now deliberately redirecting supply chains away from China toward "trusted partners." This has a name — friend-shoring — and India is explicitly included in it. The US-India iCET (Initiative on Critical and Emerging Technologies) specifically covers semiconductors and clean energy. India has signed mineral partnership agreements with the US, Australia, and the EU. <B>On paper, India is perfectly positioned.</B> It has the lithium reserves, the labour, the democratic-government "trustworthy" credential, and the manufacturing base. The question is execution speed — which is where India has historically let itself down.</P>
+
+          <P><B>The mineral map, briefly.</B> Lithium: primarily Chile, Australia, Argentina (the "Lithium Triangle"), plus China's own deposits and India's new find. Cobalt: 70%+ from the DRC, with China controlling most of the processing. Nickel: Indonesia dominates (60%+ of reserves), with heavy Chinese investment in processing there. Manganese: South Africa and Gabon. The entire EV supply chain runs through a handful of countries, most of which have either political instability or Chinese investment (often both). This is why every car company CEO has "supply chain resilience" as a top-3 priority right now.</P>
+
+          <Callout type="blinkit" title="Why this matters for your fleet decision">
+            Your battery costs are going to be influenced by Chilean lithium prices, Indonesian nickel supply, and Chinese export policy — things entirely outside your vendor's control. The smart move for a fleet contract: price-escalation clauses tied to commodity indices, not fixed 5-year rates. And dual-source cell supply. A single vendor quoting you a fixed 5-year battery price is taking on commodity risk that might break them — or will ask you to absorb it later.
+          </Callout>
+        </Section>
+
+        {/* ── SECTION 4: PLATFORM THINKING ── */}
+        <Section id="platform" eyebrow="Platform Thinking" title="EVs are a platform play dressed as a manufacturing business. Most people miss this.">
+          <P>The most important question in the EV industry isn't "who makes the best battery?" It's "who controls the relationship?" Because the company that owns the customer relationship in an EV ecosystem captures the most value — even if it doesn't make anything. To see why, you need to understand what a platform is.</P>
+
+          <P><B>Platform vs pipeline.</B> A pipeline business creates value in a line: raw material → product → customer. A car company is a classic pipeline. A platform creates value by facilitating exchanges between two or more groups — and it gets more valuable as more people use it (network effects). Apple's App Store is a platform. The more users, the more developers; the more developers, the more users. The key insight: <B>platforms don't need to own the product — they need to own the interaction.</B></P>
+
+          <P><B>Tesla's supercharger network is a platform.</B> Tesla spent billions building a proprietary charging network that only Tesla cars could use — which seemed insane. Then it opened the network to other EVs in 2022–2023 and became the US standard. Why does this matter? Because Tesla now sits between every non-Tesla EV and every charging session. They own the customer interaction. Ford, GM, and Riveria all abandoned their own charging plans and joined Tesla's network. Tesla went from EV manufacturer to the operating system of American EV charging. Every charger added makes Tesla's network more valuable; every car added (including competitors) makes Tesla's network more compelling. Classic two-sided platform flywheel.</P>
+
+          <Callout type="insight" title="The charging network is the moat, not the car">
+            In 5–10 years, when multiple EV models are competitive on spec and price, the differentiator for a fleet operator will be charging reliability, not vehicle spec. The company that owns dense, reliable, fast-charging infrastructure in urban India will have a structural moat. This is already playing out: Tata Power, Ather's grid, and ChargeZone are quietly building the infrastructure layer that will become the real power position. Not the car. The plug.
+          </Callout>
+
+          <P><B>Battery-as-a-service (BaaS) and swap networks: the platform model applied to batteries.</B> Gogoro in Taiwan built exactly this — it doesn't sell you a scooter with a battery. It sells you a scooter, and you subscribe to a battery swap network (like renting a phone plan). The battery never belongs to you. Gogoro owns the network of swap stations; they have pricing power over every rider, forever. NIO in China did the same for premium EVs. Why does this matter? Because BaaS decouples the biggest capital cost (the battery) from the vehicle — lowering upfront sticker price — while creating a recurring revenue stream and network-effect moat for the operator. Ola Electric and SUN Mobility are attempting versions of this in India's 2W segment, with mixed results so far.</P>
+
+          <P><B>For commercial fleets: the question is who owns the data.</B> A connected EV fleet generates enormous operational data — location, speed, battery health per cell, driver behaviour, charging patterns, load weight, route efficiency. This data is worth more than the vehicle in the long run. It enables predictive maintenance, route optimization, insurance pricing, and eventually autonomous operation. <B>Your contract needs to specify who owns that telemetry.</B> An OEM that retains data ownership has ongoing leverage over you. An operator that owns its own fleet data builds a proprietary advantage that compounds over time.</P>
+
+          <Callout type="blinkit" title="The Blinkit fleet play, looked at platform-style">
+            If Blinkit owns 1,000 EV vehicles at scale — not leases them, owns them — it is building a platform asset. It controls the charging relationships, the data, the route optimization, and eventually the negotiating power with OEMs (volume buyer). This is the actual long-term thesis behind fleet ownership over third-party operators: it's not just TCO savings. It's building a proprietary logistics infrastructure that becomes a competitive moat. The fleet is the platform. Every incremental vehicle makes the data and the charging infra more valuable.
+          </Callout>
+
+          <P><B>Aggregation theory, briefly.</B> Ben Thompson's Aggregation Theory says that in the internet age, the company that aggregates user relationships at scale can extract value from everyone in the supply chain above it. Uber aggregates riders and extracts value from drivers. Google aggregates search intent and extracts value from advertisers. Applied to EVs: whoever aggregates fleet energy demand at scale — thousands of vehicles, megawatts of charging — can negotiate from strength with DISCOMs, solar developers, and battery manufacturers. This is why "fleet size" isn't just a TCO variable. It's a market power variable.</P>
+        </Section>
+
+        {/* ── SECTION 5: FRAMEWORKS ── */}
+        <Section id="frameworks" eyebrow="Frameworks" title="Three frameworks that will change how you read this entire space.">
+          <P>Business frameworks are most useful when they're not abstract — when you can pick up a real situation, run it through the lens, and see something you'd otherwise miss. Here are three that genuinely apply to what you're working on.</P>
+
+          <P><B>1. Hamilton Helmer's 7 Powers.</B> Helmer's book <em>7 Powers</em> asks one question: what creates durable competitive advantage? He identifies seven types. Three matter intensely for batteries.</P>
+
+          <P><em>Scale Economies:</em> "My costs fall as I grow, so I can price below you and still profit." CATL's entire position. Once you're 5 generations ahead on the learning curve, your manufacturing cost is structurally below any new entrant. This is why a new Indian cell manufacturer can't compete head-on with CATL on price — ever, on the current chemistry. The honest strategic implication: India shouldn't try to build a commodity cell business. It should find the adjacencies where scale economies don't yet dominate.</P>
+
+          <P><em>Switching Costs:</em> "Leaving me is expensive, so you stay." Once a fleet operator's maintenance team is trained on one OEM's BMS diagnostic tools, once your charging infra is sized and installed for one charger standard, once your driver handbooks reference one vehicle model — switching has real friction cost. Good OEMs build switching costs deliberately. Your job as a buyer is to see this coming and negotiate data portability, open charging standards, and modular service contracts before you're locked in.</P>
+
+          <P><em>Network Effects:</em> "My product gets better as more people use it." Applies most obviously to charging networks (more chargers → more EVs adopt → more revenue → more chargers). Applies subtly to fleet data: a company with 10,000 EVs on the road has richer route efficiency data than one with 100 — and over time, that data compounding creates a genuine, hard-to-replicate advantage.</P>
+
+          <Callout type="insight" title="The power map for your vendor evaluation">
+            Ask of every vendor: what power do they actually have? CATL has scale economies. A charging network operator building density has network effects. A BaaS player with lock-in has switching costs. A pack integrator with no proprietary cells, no charging network, and commodity assembly? No durable power. They'll be squeezed on price eventually. Factor this into how much you rely on any single vendor long-term.
+          </Callout>
+
+          <P><B>2. The Innovator's Dilemma — applied to ICE vs EV.</B> Clayton Christensen's core observation: established players often lose to disruptors not because they're stupid, but because their existing customer base keeps demanding incremental improvements on the old technology — preventing them from investing in the disruptive one. Tata Motors, Ashok Leyland, Mahindra — their best customers are ICE fleet operators who want better fuel efficiency, better uptime, lower service costs. These customers actively resist a shift to EV (higher upfront cost, unfamiliar technology, new service ecosystem). So the incumbents move slowly. The EV window for new entrants (and for fleet operators willing to adopt early) is precisely this window — when incumbents are constrained by their existing customer base. <B>The window closes</B> once EVs are cost-competitive at sticker price (possibly 2027–2030 for commercial vehicles), because then incumbents will move fast and their distribution/service advantages will reassert.</P>
+
+          <P><B>3. Jobs to be Done — and what job your fleet actually hires a vehicle for.</B> Clayton Christensen again. The JTBD framework says: don't ask what product someone wants. Ask what "job" they're hiring the product to do. A fleet manager doesn't hire a 3.5T truck to "transport goods." They hire it to <B>reliably, predictably, on-time deliver the right goods to the right location while keeping their cost per order below a threshold and their uptime above 95%.</B> That's the job. Now ask: does an EV do that job better or worse than a diesel? The honest answer today: <em>better on running cost, worse on range certainty, worse on charging convenience, roughly equal on uptime (if charging infra is sorted).</em> The job-to-be-done framing prevents you from getting seduced by "EV is the future" narrative and forces you to evaluate whether the product actually does the job <em>today</em>, in your specific context.</P>
+
+          <Callout type="question" title="The question the JTBD frame forces">
+            For your specific fleet — urban NCR, 240 km/day, dark stores, 3 trips, dock dwell — does the EV reliably do the job today? The Montra proposal's honest answer: yes, if the charging infra is correctly installed and the efficiency assumption is right; marginal, if either of those is off. That's a narrower window of confidence than the deck implies, and knowing that is more useful than knowing the TCO comparison in the best case.
+          </Callout>
+        </Section>
+
+        {/* ── SECTION 6: HONEST TAKE ── */}
+        <Section id="honest" eyebrow="Honest Take" title="Where value will actually be captured — and what Blinkit is building without fully realising it.">
+          <P>Here's the unsanitised view of how this plays out over the next decade.</P>
+
+          <P><B>The vehicle itself becomes a commodity.</B> In 5 years, a 3.5T electric truck will be a commodity product made by 15 companies — Indian, Chinese, and eventually European. The margins will be squeezed. The cell cost will continue falling (likely to $50–60/kWh by 2030). The OEM who wins will be the one with the best service network and the lowest total cost of ownership, not the best battery chemistry. If you're evaluating Montra vs any other OEM, you're partly evaluating a commodity category — and the right move is to avoid locking in too hard on one player before the market settles.</P>
+
+          <P><B>The value will sit at the infrastructure and data layer.</B> Charging networks. Route optimisation platforms. Fleet energy management (the intersection of your BESS work and fleet management — buying electricity at the right time of day for the right cost is genuinely a software problem). Insurance and risk pricing for EV fleets. Second-life battery markets. These are the places where real, durable margin will exist — and almost none of these have been built well in India yet.</P>
+
+          <Callout type="blinkit" title="What Blinkit is accidentally building">
+            If Blinkit owns its fleet at scale, it is building — almost accidentally — one of India's most valuable commercial EV infrastructure datasets. Route patterns, charging demand curves, battery degradation profiles at real Indian duty cycles, dark store energy demand signatures. This data doesn't exist anywhere else. It's worth more than the vehicles. The strategic question isn't just "should we electrify?" It's "what do we build on top of this that no one else can?" That's a question for the next PM presentation, not this one — but it's the real play.
+          </Callout>
+
+          <P><B>India's window.</B> The global supply chain restructuring is a genuine, time-limited opportunity for India. The US and EU are actively trying to reduce China dependency and need credible alternatives. India has the minerals (underdeveloped), the labour (underutilised), the democratic credential (increasingly valued), and the domestic market (1.4 billion people, rising EV adoption). The window is roughly 2025–2030. After that, new supply chains will have been built elsewhere, and India will have missed it or caught it. This is less about policy than about a handful of large capital allocation decisions by a dozen companies and the government's ability to clear land, power, and approval bottlenecks quickly. History suggests this is where India slows down.</P>
+
+          <P><B>The one thing that will determine whether fleet electrification works at Blinkit.</B> It isn't the battery chemistry. It isn't the charging standard. It isn't even the OEM. It's <B>whether the charging infrastructure gets installed correctly and maintained reliably before the first vehicles arrive.</B> Every failed fleet electrification in India in the last 5 years traces back to the same root cause: vehicles arrived before infrastructure was ready, vehicles sat idle or ran on emergency diesel top-ups, unit economics looked terrible, the program got cancelled. Infrastructure first. Vehicles second. This sequence is non-negotiable — and it's the thing the vendor deck most wants you to gloss over, because they sell vehicles, not infrastructure discipline.</P>
+
+          <Callout type="insight" title="The end state to hold">
+            In 2030, the companies that will have built durable positions in Indian commercial EV will be the ones that used the 2024–2027 window to accumulate: charging infrastructure density, fleet-scale data, and operational expertise at real Indian duty cycles. The batteries will be cheaper then and sourced from more places. The software, the infrastructure, and the know-how will be proprietary. Build those. The rest is procurement.
+          </Callout>
+        </Section>
+
+        {/* Footer */}
+        <div style={{ borderTop: "1px solid #1C2128", paddingTop: 32, marginTop: 20, fontFamily: "monospace", fontSize: "11px", color: "#374151", lineHeight: 1.8 }}>
+          <div style={{ color: "#6EE7B7", marginBottom: 8 }}>✈ you made it</div>
+          <div>EV ecosystem · battery policy · platform thinking · fleet electrification</div>
+          <div style={{ marginTop: 4 }}>for reference only — cross-check everything that touches your model</div>
+        </div>
+      </div>
+    </div>
+  );
+}
